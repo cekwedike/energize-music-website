@@ -28,6 +28,8 @@ export interface NewMember {
   welfare?: string;
   flags: string[];
   markUrl: string | null;
+  /** The private community invite (Telegram). Kept in an env var because the repo is public. */
+  inviteUrl?: string;
   site: string;
 }
 
@@ -49,7 +51,10 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
     ? `Says they're already an Energizer, but wasn't in our database until now. Check they're in the community.`
     : `New to Energize. Give them a warm welcome and add them to the community.`;
   const waDigits = (m.whatsapp ?? '').replace(/\D/g, '');
-  const welcome = `Hi ${m.firstName}, welcome to the Energizers! I'm from the Energize Music community team.`;
+  // The WhatsApp button opens a chat with this message ready to send, including the community invite.
+  const welcome = m.inviteUrl
+    ? `Hi ${m.firstName}, welcome to the Energizers! I'm from the Energize Music community team. Here's your link to join the community on Telegram: ${m.inviteUrl}`
+    : `Hi ${m.firstName}, welcome to the Energizers! I'm from the Energize Music community team.`;
 
   const actions = [
     waDigits ? button(`https://wa.me/${waDigits}?text=${encodeURIComponent(welcome)}`, 'WhatsApp') : '',
@@ -70,6 +75,9 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
     ...(m.referredBy ? ([['Invited by', `Energizer No. ${pad(m.referredBy)}`]] as [string, string][]) : []),
     ...(no ? ([['Energizer No.', no]] as [string, string][]) : []),
   ];
+  const inviteRow = m.inviteUrl
+    ? `<tr><td style="padding:9px 12px;color:#5c5c63;vertical-align:top">Community invite</td><td style="padding:9px 12px;font-weight:bold"><a href="${e(m.inviteUrl)}" style="color:#2563eb;text-decoration:underline">Telegram link</a><br><span style="font-weight:normal;color:#5c5c63;font-size:13px">Already in the WhatsApp message above.</span></td></tr>`
+    : '';
   const socialHtml = m.socials.length
     ? m.socials.map((s) => `<a href="${e(s.url)}" style="color:#2563eb;text-decoration:underline">${e(s.label)} @${e(s.handle)}</a>`).join('<br>')
     : '';
@@ -107,6 +115,7 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
         )
         .join('')}
       ${socialHtml ? `<tr><td style="padding:9px 12px;color:#5c5c63;vertical-align:top">Socials</td><td style="padding:9px 12px;font-weight:bold">${socialHtml}</td></tr>` : ''}
+      ${inviteRow}
     </table>
   </td></tr>
 
@@ -158,6 +167,7 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
     ...(m.flags.length ? ['', `Check before adding: ${m.flags.join('; ')}`] : []),
     '',
     waDigits ? `WhatsApp: https://wa.me/${waDigits}` : '',
+    m.inviteUrl ? `Community invite (Telegram): ${m.inviteUrl}` : '',
     m.markUrl ? `Mark as added to the community: ${m.markUrl}` : 'When they are in, set EM_COMMUNITY_STATUS to added in Brevo.',
   ]
     .filter((l) => l !== undefined)

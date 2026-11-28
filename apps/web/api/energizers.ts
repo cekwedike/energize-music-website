@@ -48,7 +48,8 @@ export async function GET(request: Request): Promise<Response> {
       firstName: str(a.FIRSTNAME),
       lastName: str(a.LASTNAME),
       emailMasked: maskEmail(contact.email),
-      phoneMasked: maskPhone(a.SMS),
+      // Brevo sometimes files a number as WhatsApp or landline instead of SMS (it did for a Rwandan mobile).
+      phoneMasked: maskPhone(a.SMS || a.WHATSAPP || a.LANDLINE_NUMBER),
       countryCode: str(a.EM_COUNTRY_CODE) || 'NG',
       city: str(a.EM_CITY),
       birthDay: num(a.EM_BIRTHDAY_DAY),
@@ -137,6 +138,7 @@ async function sendNewMemberEmail(d: Submission, memberNo: number, email: string
     welfare: d.welfare && sameInboxes(welfareTo(), to) ? d.welfare : undefined,
     flags,
     markUrl: markAddedUrl(memberNo),
+    inviteUrl: env('COMMUNITY_INVITE_URL'),
     site: (env('PUBLIC_SITE_URL') ?? 'https://www.energize-music.com').replace(/\/$/, ''),
   });
   await sendEmail(to, msg.subject, msg.html, msg.text, ['energizers-new-member']);
