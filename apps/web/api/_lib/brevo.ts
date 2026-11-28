@@ -124,6 +124,11 @@ export function preflight(request: Request): Response {
 const hits = new Map<string, number[]>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 8;
+/**
+ * Busier forms get more room. Many mobile users in Nigeria share one public IP (carrier NAT), so after a big email
+ * send a strict per-IP limit would turn real people away. Bots are still stopped by the honeypot and validation.
+ */
+const BUCKET_LIMITS: Record<string, number> = { energizers: 40, 'energizers-profile': 60 };
 
 export function rateLimit(request: Request, bucket: string): void {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -132,7 +137,7 @@ export function rateLimit(request: Request, bucket: string): void {
   const recent = (hits.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
   recent.push(now);
   hits.set(key, recent);
-  if (recent.length > MAX_HITS) {
+  if (recent.length > (BUCKET_LIMITS[bucket] ?? MAX_HITS)) {
     throw new FormError('Too many attempts. Please wait a few minutes and try again.', 429);
   }
 }
