@@ -9,7 +9,7 @@
  *   2. Without a code, an email that is already in Brevo changes nothing: the owner of that inbox is emailed their
  *      personal link to confirm the changes (an email anyone could type is not proof of who you are).
  *   3. A phone, WhatsApp or email that already belongs to a different contact is never merged automatically
- *      (anyone could type someone else's number). It is left off and the contact is marked POSSIBLE_DUPLICATE
+ *      (anyone could type someone else's number). It is left off and the contact is marked EM_POSSIBLE_DUPLICATE
  *      for the team to merge in Brevo.
  *
  * Env: BREVO_API_KEY, BREVO_ENERGIZERS_LIST_ID
@@ -49,13 +49,13 @@ export async function GET(request: Request): Promise<Response> {
       lastName: str(a.LASTNAME),
       emailMasked: maskEmail(contact.email),
       phoneMasked: maskPhone(a.SMS),
-      countryCode: str(a.COUNTRY_CODE) || 'NG',
-      city: str(a.CITY),
-      birthDay: num(a.BIRTHDAY_DAY),
-      birthMonth: num(a.BIRTHDAY_MONTH),
-      since: num(a.ENERGIZER_SINCE),
-      crew: crewByKey(str(a.CREW_KEY))?.key,
-      channels: parseChannels(a.PREFERRED_CHANNEL),
+      countryCode: str(a.EM_COUNTRY_CODE) || 'NG',
+      city: str(a.EM_CITY),
+      birthDay: num(a.EM_BIRTHDAY_DAY),
+      birthMonth: num(a.EM_BIRTHDAY_MONTH),
+      since: num(a.EM_SINCE),
+      crew: crewByKey(str(a.EM_CREW_KEY))?.key,
+      channels: parseChannels(a.EM_CHANNELS),
       socials: Object.fromEntries(
         SOCIALS.map((n) => [n.key, typeof a[socialAttribute(n.key)] === 'string' ? cleanHandle(a[socialAttribute(n.key)] as string) : '']).filter(([, h]) => h),
       ) as Socials,
@@ -205,10 +205,10 @@ async function sendBackup(d: Submission, email: string | undefined, phone: strin
  * touches the code, never their details). The page shows the same neutral message whoever typed the email.
  */
 async function sendUpdateLink(contact: BrevoContact): Promise<void> {
-  let code = typeof contact.attributes.UPDATE_CODE === 'string' && UPDATE_CODE_PATTERN.test(contact.attributes.UPDATE_CODE) ? contact.attributes.UPDATE_CODE : '';
+  let code = typeof contact.attributes.EM_UPDATE_CODE === 'string' && UPDATE_CODE_PATTERN.test(contact.attributes.EM_UPDATE_CODE) ? contact.attributes.EM_UPDATE_CODE : '';
   if (!code) {
     code = newUpdateCode();
-    await updateContact(contact.id, { attributes: { UPDATE_CODE: code }, ext_id: code });
+    await updateContact(contact.id, { attributes: { EM_UPDATE_CODE: code }, ext_id: code });
   }
   if (!contact.email) throw new Error('Contact has no email');
   const site = (env('PUBLIC_SITE_URL') ?? 'https://www.energize-music.com').replace(/\/$/, '');
@@ -235,16 +235,20 @@ async function save(d: Submission, email: string | undefined, phone: string | un
 
   // 1. Who is this? Only a personal update code proves it. An email anyone could type is not enough to change
   // someone's record: the owner of that inbox gets their personal link to confirm the changes instead.
+  // The Brevo account is shared with other websites, so "already an Energizer" means "in the Energizers list", not
+  // just "somewhere in Brevo". Someone from another list joins like a new person, without touching their other details.
   let target: BrevoContact | null = null;
+  let joiningFromElsewhere: BrevoContact | null = null;
   if (d.code) {
     target = await findContact(d.code, 'ext_id');
     if (!target) throw new FormError('This update link has expired. Please fill in the form from the start.', 410);
   } else if (email) {
     const existing = await findContact(email, 'email_id');
-    if (existing) {
+    if (existing && (existing.listIds ?? []).includes(listId)) {
       await sendUpdateLink(existing);
       return { updated: false, linkSent: true };
     }
+    joiningFromElsewhere = existing;
   }
 
   // 2. Never merge on details that belong to someone else.
@@ -255,14 +259,15 @@ async function save(d: Submission, email: string | undefined, phone: string | un
     if (owner && owner.id !== target.id) flags.push(`new email ${email} is already on contact ${owner.id}`);
     else attributes.EMAIL = email;
   }
+  const self = target ?? joiningFromElsewhere;
   if (phone) {
     const owner = await findByPhone(phone, 'phone_id');
-    if (owner && owner.id !== target?.id) flags.push(`phone ${phone} is already on contact ${owner.id}`);
+    if (owner && owner.id !== self?.id) flags.push(`phone ${phone} is already on contact ${owner.id}`);
     else attributes.SMS = phone;
   }
   if (whatsapp) {
     const owner = await findByPhone(whatsapp, 'whatsapp_id');
-    if (owner && owner.id !== target?.id) flags.push(`WhatsApp ${whatsapp} is already on contact ${owner.id}`);
+    if (owner && owner.id !== self?.id) flags.push(`WhatsApp ${whatsapp} is already on contact ${owner.id}`);
     else attributes.WHATSAPP = whatsapp;
   }
 
@@ -270,35 +275,49 @@ async function save(d: Submission, email: string | undefined, phone: string | un
   Object.assign(attributes, {
     FIRSTNAME: d.firstName,
     LASTNAME: d.lastName,
-    CITY: d.city,
-    COUNTRY: countryName(d.countryCode),
-    COUNTRY_CODE: d.countryCode,
-    ENERGIZER_SINCE: d.since,
-    CREW: crew?.crew ?? '',
-    CREW_KEY: d.crew,
-    PREFERRED_CHANNEL: [...new Set(d.channels)].join(','),
-    MARKETING_OPT_IN: d.consentNews,
-    CONSENT_AT: today(),
-    ENERGIZER_UPDATED_AT: today(),
-    ...(d.birthDay && d.birthMonth ? { BIRTHDAY_DAY: d.birthDay, BIRTHDAY_MONTH: d.birthMonth } : {}),
-    ...(d.foundVia ? { FOUND_VIA: `${FOUND_VIA.find((f) => f.key === d.foundVia)?.label ?? d.foundVia}${d.foundViaOther ? `: ${d.foundViaOther}` : ''}` } : {}),
-    ...(flags.length ? { POSSIBLE_DUPLICATE: flags.join('; ') } : {}),
+    EM_CITY: d.city,
+    EM_COUNTRY: countryName(d.countryCode),
+    EM_COUNTRY_CODE: d.countryCode,
+    EM_SINCE: d.since,
+    EM_CREW: crew?.crew ?? '',
+    EM_CREW_KEY: d.crew,
+    EM_CHANNELS: [...new Set(d.channels)].join(','),
+    EM_NEWS_OPT_IN: d.consentNews,
+    EM_CONSENT_AT: today(),
+    EM_UPDATED_AT: today(),
+    ...(d.birthDay && d.birthMonth ? { EM_BIRTHDAY_DAY: d.birthDay, EM_BIRTHDAY_MONTH: d.birthMonth } : {}),
+    ...(d.foundVia ? { EM_FOUND_VIA: `${FOUND_VIA.find((f) => f.key === d.foundVia)?.label ?? d.foundVia}${d.foundViaOther ? `: ${d.foundViaOther}` : ''}` } : {}),
+    ...(flags.length ? { EM_POSSIBLE_DUPLICATE: flags.join('; ') } : {}),
     ...Object.fromEntries(SOCIALS.filter((n) => d.socials?.[n.key]).map((n) => [socialAttribute(n.key), n.url(d.socials![n.key]!)])),
   });
 
   // 3. Update or create.
   if (target) {
-    const hasCode = typeof target.attributes.UPDATE_CODE === 'string' && UPDATE_CODE_PATTERN.test(target.attributes.UPDATE_CODE);
+    const hasCode = typeof target.attributes.EM_UPDATE_CODE === 'string' && UPDATE_CODE_PATTERN.test(target.attributes.EM_UPDATE_CODE);
     const code = hasCode ? undefined : newUpdateCode();
-    await updateContact(target.id, { attributes: { ...attributes, ...(code ? { UPDATE_CODE: code } : {}) }, listIds, ...(code ? { ext_id: code } : {}) });
+    await updateContact(target.id, { attributes: { ...attributes, ...(code ? { EM_UPDATE_CODE: code } : {}) }, listIds, ...(code ? { ext_id: code } : {}) });
     return { memberNo: target.id, updated: true };
   }
   if (!email) throw new FormError('Please add your email address.');
   const code = newUpdateCode();
-  if (d.ref) attributes.REFERRED_BY = d.ref;
+  if (d.ref) attributes.EM_REFERRED_BY = d.ref;
   // New to our records: community managers see them until someone marks them as added.
-  attributes.COMMUNITY_STATUS = 'new';
-  const id = await createContact({ email, ext_id: code, attributes: { ...attributes, UPDATE_CODE: code }, listIds });
+  attributes.EM_COMMUNITY_STATUS = 'new';
+  if (joiningFromElsewhere) {
+    // Already in Brevo through another website. Add the Energize details, but only fill shared fields (name,
+    // phone, WhatsApp) where they are empty: an email alone is not proof enough to change what is already there.
+    const have = joiningFromElsewhere.attributes;
+    for (const key of ['FIRSTNAME', 'LASTNAME', 'SMS', 'WHATSAPP']) if (have[key]) delete attributes[key];
+    const ownCode = typeof have.EM_UPDATE_CODE === 'string' && UPDATE_CODE_PATTERN.test(have.EM_UPDATE_CODE);
+    const extTaken = typeof joiningFromElsewhere.ext_id === 'string' && !UPDATE_CODE_PATTERN.test(joiningFromElsewhere.ext_id);
+    await updateContact(joiningFromElsewhere.id, {
+      attributes: { ...attributes, ...(ownCode ? {} : { EM_UPDATE_CODE: code }) },
+      listIds,
+      ...(ownCode || extTaken ? {} : { ext_id: code }),
+    });
+    return { memberNo: joiningFromElsewhere.id, updated: false, created: true, flags };
+  }
+  const id = await createContact({ email, ext_id: code, attributes: { ...attributes, EM_UPDATE_CODE: code }, listIds });
   return { memberNo: id, updated: false, created: true, flags };
 }
 

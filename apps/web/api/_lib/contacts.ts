@@ -10,6 +10,7 @@ const BREVO_API = 'https://api.brevo.com/v3';
 export interface BrevoContact {
   id: number;
   email?: string;
+  ext_id?: string;
   attributes: Record<string, unknown>;
   listIds?: number[];
 }

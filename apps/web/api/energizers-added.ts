@@ -3,7 +3,7 @@
  *
  * GET shows a confirm page; POST makes the change. Email security scanners open links on their own, so a GET must
  * never change anything. The link is signed (api/_lib/admin-link.ts) and expires after 60 days.
- * Sets COMMUNITY_STATUS=added and COMMUNITY_ADDED_AT on the contact.
+ * Sets EM_COMMUNITY_STATUS=added and EM_COMMUNITY_ADDED_AT on the contact.
  *
  * Env: BREVO_API_KEY, ENERGIZERS_ADMIN_SECRET
  */
@@ -28,7 +28,7 @@ function page(status: number, title: string, body: string): Response {
   });
 }
 
-const expired = () => page(410, 'Link expired', '<h1>This link has expired</h1><p>Set COMMUNITY_STATUS to added on their contact in Brevo instead.</p>');
+const expired = () => page(410, 'Link expired', '<h1>This link has expired</h1><p>Set EM_COMMUNITY_STATUS to added on their contact in Brevo instead.</p>');
 const nameOf = (a: Record<string, unknown>) => [a.FIRSTNAME, a.LASTNAME].filter((v) => typeof v === 'string' && v).join(' ') || 'this Energizer';
 
 export async function GET(request: Request): Promise<Response> {
@@ -41,7 +41,7 @@ export async function GET(request: Request): Promise<Response> {
     const contact = await findContact(String(id), 'contact_id');
     if (!contact) return expired();
     const name = escapeHtml(nameOf(contact.attributes));
-    if (contact.attributes.COMMUNITY_STATUS === 'added') {
+    if (contact.attributes.EM_COMMUNITY_STATUS === 'added') {
       return page(200, 'Already added', `<h1>${name} is already marked as added</h1><p>Nothing more to do.</p>`);
     }
     return page(
@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!id) return expired();
     const contact = await findContact(String(id), 'contact_id');
     if (!contact) return expired();
-    await updateContact(id, { attributes: { COMMUNITY_STATUS: 'added', COMMUNITY_ADDED_AT: new Date().toISOString().slice(0, 10) } });
+    await updateContact(id, { attributes: { EM_COMMUNITY_STATUS: 'added', EM_COMMUNITY_ADDED_AT: new Date().toISOString().slice(0, 10) } });
     const name = escapeHtml(nameOf(contact.attributes));
     return page(200, 'Marked as added', `<h1>Done. ${name} is marked as added.</h1><p>Thank you for welcoming them.</p>`);
   } catch (error) {

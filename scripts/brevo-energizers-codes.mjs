@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * Gives every existing Brevo contact a private update code, for the personal link in the "Update your details"
- * campaign:  https://www.energize-music.com/energizers?t={{ contact.UPDATE_CODE }}
+ * Gives every contact in one list a private update code, for the personal link in the "Update your details"
+ * campaign:  https://www.energize-music.com/energizers?t={{ contact.EM_UPDATE_CODE }}
  *
- * The code is stored twice: as the contact's ext_id (how /api/energizers finds the contact) and as the UPDATE_CODE
+ * The code is stored twice: as the contact's ext_id (how /api/energizers finds the contact) and as the EM_UPDATE_CODE
  * attribute (so campaigns can print it). Contacts that already have a code are skipped. Contacts whose ext_id is
  * already used for something else are skipped and listed, never overwritten.
  *
- *   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs                 # preview, all contacts
- *   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs --list 7        # preview, one list
- *   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs --apply         # write
+ * Only the list you name is touched, never the rest of the account (it is shared with other websites).
  *
- * Run scripts/brevo-energizers-setup.mjs --apply first (it creates UPDATE_CODE).
+ *   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs --list 14           # preview
+ *   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs --list 14 --apply   # write
+ *
+ * Run scripts/brevo-energizers-setup.mjs --apply first (it creates EM_UPDATE_CODE).
  */
 import { randomBytes } from 'node:crypto';
 
@@ -21,6 +22,10 @@ const listArg = process.argv.indexOf('--list');
 const LIST = listArg > -1 ? Number(process.argv[listArg + 1]) : null;
 if (!KEY) {
   console.error('Set BREVO_API_KEY first.');
+  process.exit(1);
+}
+if (!LIST) {
+  console.error('Name the list with --list <id>, for example the "Energize: Energizers" list. This script never runs on the whole account.');
   process.exit(1);
 }
 
@@ -54,7 +59,7 @@ const CODE = /^[A-Za-z0-9]{20}$/;
 let offset = 0, seen = 0, added = 0, skipped = 0;
 const conflicts = [];
 for (;;) {
-  const path = LIST ? `/contacts/lists/${LIST}/contacts?limit=500&offset=${offset}` : `/contacts?limit=1000&offset=${offset}`;
+  const path = `/contacts/lists/${LIST}/contacts?limit=500&offset=${offset}`;
   const page = await api('GET', path);
   if (!page.ok) {
     console.error('Could not read contacts:', page.status, page.body);
@@ -64,7 +69,7 @@ for (;;) {
   if (!contacts.length) break;
   for (const c of contacts) {
     seen++;
-    if (CODE.test(c.attributes?.UPDATE_CODE ?? '')) {
+    if (CODE.test(c.attributes?.EM_UPDATE_CODE ?? '')) {
       skipped++;
       continue;
     }
@@ -74,7 +79,7 @@ for (;;) {
     }
     const code = newCode();
     if (APPLY) {
-      const r = await api('PUT', `/contacts/${c.id}?identifierType=contact_id`, { ext_id: code, attributes: { UPDATE_CODE: code } });
+      const r = await api('PUT', `/contacts/${c.id}?identifierType=contact_id`, { ext_id: code, attributes: { EM_UPDATE_CODE: code } });
       if (!r.ok) {
         console.error(`! ${c.id} failed: ${r.status} ${JSON.stringify(r.body)}`);
         continue;

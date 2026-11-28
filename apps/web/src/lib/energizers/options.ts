@@ -71,15 +71,15 @@ export function cleanHandle(raw: string): string {
   if (/[/:]/.test(v)) v = v.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '';
   return v.replace(/^@+/, '').trim();
 }
-/** The Brevo attribute for each network, for example SOCIAL_INSTAGRAM. */
-export const socialAttribute = (key: SocialKey) => `SOCIAL_${key.toUpperCase()}`;
+/** The Brevo attribute for each network, for example EM_INSTAGRAM. */
+export const socialAttribute = (key: SocialKey) => `EM_${key.toUpperCase()}`;
 
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Earliest year offered for "Energizer since". */
 export const FIRST_YEAR = 2012;
 
-/** Update codes are random base62 strings (about 119 bits), stored on the Brevo contact as ext_id and UPDATE_CODE. */
+/** Update codes are random base62 strings (about 119 bits), stored on the Brevo contact as ext_id and EM_UPDATE_CODE. */
 export const UPDATE_CODE_PATTERN = /^[A-Za-z0-9]{20}$/;
 
 const optionalText = (max: number) =>

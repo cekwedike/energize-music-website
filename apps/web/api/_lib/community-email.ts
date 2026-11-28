@@ -133,12 +133,12 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
       m.markUrl
         ? `${button(m.markUrl, 'Mark as added to the community', true)}
            <p style="margin:10px 0 0;font:13px/1.5 Arial,Helvetica,sans-serif;color:#5c5c63;text-align:center">Press it once ${e(m.firstName)} is in the community group, so the team knows who still needs a welcome.</p>`
-        : `<p style="margin:0;font:14px/1.5 Arial,Helvetica,sans-serif;color:#5c5c63">Once ${e(m.firstName)} is in the community group, set <strong>COMMUNITY_STATUS</strong> to <strong>added</strong> on their contact in Brevo.</p>`
+        : `<p style="margin:0;font:14px/1.5 Arial,Helvetica,sans-serif;color:#5c5c63">Once ${e(m.firstName)} is in the community group, set <strong>EM_COMMUNITY_STATUS</strong> to <strong>added</strong> on their contact in Brevo.</p>`
     }
   </td></tr>
 
   <tr><td style="padding:20px 32px 30px">
-    <p style="margin:0;font:13px/1.55 Arial,Helvetica,sans-serif;color:#8a8a90">Everyone still waiting for a welcome: Brevo, Contacts, filter <strong>COMMUNITY_STATUS</strong> is <strong>new</strong>.${
+    <p style="margin:0;font:13px/1.55 Arial,Helvetica,sans-serif;color:#8a8a90">Everyone still waiting for a welcome: Brevo, Contacts, filter <strong>EM_COMMUNITY_STATUS</strong> is <strong>new</strong>.${
       m.memberNo ? ` <a href="https://app.brevo.com/contact/index/${m.memberNo}" style="color:#5c5c63">Open ${e(m.firstName)} in Brevo</a>.` : ''
     }</p>
   </td></tr>
@@ -158,7 +158,7 @@ export function newMemberEmail(m: NewMember): { subject: string; html: string; t
     ...(m.flags.length ? ['', `Check before adding: ${m.flags.join('; ')}`] : []),
     '',
     waDigits ? `WhatsApp: https://wa.me/${waDigits}` : '',
-    m.markUrl ? `Mark as added to the community: ${m.markUrl}` : 'When they are in, set COMMUNITY_STATUS to added in Brevo.',
+    m.markUrl ? `Mark as added to the community: ${m.markUrl}` : 'When they are in, set EM_COMMUNITY_STATUS to added in Brevo.',
   ]
     .filter((l) => l !== undefined)
     .join('\n');
