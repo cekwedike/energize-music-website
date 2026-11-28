@@ -9,7 +9,7 @@ export type Format = 'story' | 'post';
 export type Frame = { zoom: number; ox: number; oy: number };
 export type Cam = { z: number; cx: number; cy: number; tx: number; ty: number };
 export type Tilt = { sway: number; shine: number; x: number };
-export type Fx = { seed?: number; grain?: number; grainSize?: number; tilt?: Tilt | null };
+export type Fx = { seed?: number; grain?: number; grainSize?: number; tilt?: Tilt | null; /** Stage without the light beams (special cards). */ noBeams?: boolean };
 type Src = CanvasImageSource & { width: number; height: number };
 
 export interface CardData {

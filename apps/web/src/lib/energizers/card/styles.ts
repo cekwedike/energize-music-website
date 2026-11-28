@@ -63,7 +63,7 @@ function drawStage(ctx: Ctx, W: number, H: number, d: CardData, clipT: number, f
     s.fillRect(0, 0, W, H);
     s.restore();
   }
-  beams(s, W, H, u, t, ease.out3(seg(t, 0.15, 1.1)), ph);
+  if (!fx.noBeams) beams(s, W, H, u, t, ease.out3(seg(t, 0.15, 1.1)), ph);
   drawPerson(s, W, H, f, cam, ease.out3(seg(t, 1.0, 1.35)), u);
   let g = s.createLinearGradient(0, H * 0.38, 0, H);
   g.addColorStop(0, 'rgba(5,5,12,0)');
