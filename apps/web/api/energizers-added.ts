@@ -24,7 +24,9 @@ function page(status: number, title: string, body: string): Response {
 </style></head><body><main>${body}</main></body></html>`;
   return new Response(html, {
     status,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' },
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', // same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on the confirm form and the
+      // origin check rejects it. same-origin still never sends the signed link to other sites.
+      'referrer-policy': 'same-origin' },
   });
 }
 
