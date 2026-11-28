@@ -1,0 +1,1385 @@
+/* /energizers: landing, one-question-per-screen form, live pass, done and card. Site tokens only. */
+
+#ez {
+  --ez-r: 0.25rem;
+  --ez-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------------- shared controls ---------------- */
+
+.ez-btn {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid var(--color-fg);
+  border-radius: var(--ez-r);
+  padding: 0 1.6rem;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font: 700 1rem/1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+}
+.ez-btn:hover:not(:disabled) {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+.ez-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ez-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.ez-btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.ez-btn--light {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0d;
+}
+.ez-btn--ghost {
+  border-color: var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+.ez-btn--ghost:hover:not(:disabled) {
+  border-color: var(--color-fg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+.ez-btn--small {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+}
+.ez-link {
+  border: 0;
+  padding: 0.5rem 0;
+  background: none;
+  color: var(--color-muted);
+  font: 600 0.9375rem/1.2 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  cursor: pointer;
+}
+.ez-link:hover {
+  color: var(--color-fg);
+}
+.ez-link--light {
+  color: rgba(255, 255, 255, 0.8);
+}
+.ez-link--light:hover {
+  color: #fff;
+}
+
+.ez-field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--color-fg);
+  font: 600 0.8125rem/1.3 var(--font-body);
+}
+.ez-field input:not([type='range']),
+.ez-field select,
+.ez-field textarea {
+  width: 100%;
+  min-height: 3.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  padding: 0.85rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: 500 1.125rem/1.3 var(--font-body);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ez-field textarea {
+  min-height: 9rem;
+  resize: vertical;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.ez-field input:focus-visible,
+.ez-field select:focus-visible,
+.ez-field textarea:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.ez-field input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-fg);
+}
+.ez-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--color-fg);
+  font: 500 0.9375rem/1.45 var(--font-body);
+  cursor: pointer;
+}
+.ez-check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--color-fg);
+}
+.ez-check a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ez-check[hidden] {
+  display: none;
+}
+
+.ez-seg {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  padding: 3px;
+  background: var(--color-surface);
+}
+.ez-seg button {
+  min-height: 2.4rem;
+  border: 0;
+  border-radius: 2px;
+  padding: 0.5rem 0.9rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: 600 0.8125rem/1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.ez-seg button[aria-pressed='true'] {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+
+/* ---------------- landing: a light split with a deck of real cards ---------------- */
+
+.ez-btn--big {
+  min-height: 3.75rem;
+  padding: 0 2rem;
+  font-size: 1.0625rem;
+}
+.ez-landing {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.ez-landing[hidden] {
+  display: none;
+}
+/* Film grain on the white, the same texture as the cards. Static: it never moves. */
+.ez-landing::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: '';
+  opacity: 0.16;
+  pointer-events: none;
+}
+/* Soft stage light falling on the deck from above. */
+.ez-beams {
+  position: absolute;
+  inset: 0 0 auto 40%;
+  z-index: -1;
+  height: 100%;
+  pointer-events: none;
+}
+.ez-beams i {
+  position: absolute;
+  top: -10%;
+  left: calc(20% + var(--b) * 22%);
+  width: 34%;
+  height: 110%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent-fill) 16%, transparent), transparent 75%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform: rotate(calc((var(--b) - 1) * -14deg));
+  transform-origin: 50% 0;
+}
+.ez-beams i:nth-child(1) {
+  --b: 0;
+}
+.ez-beams i:nth-child(2) {
+  --b: 1;
+}
+.ez-beams i:nth-child(3) {
+  --b: 2;
+}
+.ez-hero {
+  display: grid;
+  min-height: calc(100svh - var(--header-height, 4rem));
+  max-width: 80rem;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem 4rem;
+  padding: 1.5rem 1.25rem 4rem;
+}
+@media (min-width: 768px) {
+  .ez-hero {
+    padding-inline: 2rem;
+  }
+}
+.ez-hero[hidden] {
+  display: none;
+}
+.ez-hero__title {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  outline: none;
+  color: var(--color-fg);
+  /* Condensed and slanted like the wordmark below it. */
+  font: italic 800 clamp(2rem, 1.4rem + 2.5vw, 3.5rem) / 0.95 'Barlow Condensed', var(--font-body);
+  letter-spacing: 0.005em;
+}
+.ez-hero__wordmark {
+  display: block;
+  width: min(100%, 40rem);
+  height: auto;
+  /* The wordmark file is white; the hero is light, so it prints in ink. */
+  filter: brightness(0);
+}
+.ez-hero__text {
+  max-width: 32rem;
+  margin: 1.5rem 0 0;
+  color: var(--color-muted);
+  font: 500 clamp(1.0625rem, 1rem + 0.3vw, 1.25rem) / 1.5 var(--font-body);
+}
+.ez-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2.25rem;
+}
+.ez-hero__note {
+  min-height: 1.4rem;
+  margin: 1rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.ez-deck {
+  --mx: 0;
+  --my: 0;
+  position: relative;
+  height: min(78svh, 46rem);
+}
+/* A soft pool of brand blue under the cards, like stage light. */
+.ez-deck::before {
+  position: absolute;
+  inset: 12% 6% 4%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent-fill) 22%, transparent), transparent);
+  content: '';
+  filter: blur(30px);
+}
+.ez-deck__card {
+  --r: calc((var(--i) - 1) * 9deg);
+  --depth: calc(10px + var(--i) * 6px);
+  position: absolute;
+  top: calc(8% - (1 - (var(--i) - 1) * (var(--i) - 1)) * 6%);
+  left: calc(50% - 21% + (var(--i) - 1) * 24%);
+  z-index: calc(1 + (1 - (var(--i) - 1) * (var(--i) - 1)) * 2);
+  width: 42%;
+  height: auto;
+  border-radius: 0.9rem;
+  box-shadow: 0 2px 6px rgba(11, 11, 13, 0.08), 0 40px 70px -30px rgba(11, 11, 13, 0.55);
+  transform: translate(calc(var(--mx) * var(--depth)), calc(var(--my) * var(--depth))) rotate(calc(var(--r) + var(--mx) * 1.5deg));
+  transform-origin: 50% 90%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease;
+  animation: ez-deal 0.8s calc(0.15s + var(--i) * 90ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ez-deck__card:hover {
+  z-index: 4;
+  transform: translate(calc(var(--mx) * var(--depth)), calc(var(--my) * var(--depth) - 18px)) rotate(calc(var(--r) * 0.4)) scale(1.03);
+  box-shadow: 0 4px 10px rgba(11, 11, 13, 0.1), 0 50px 80px -30px rgba(11, 11, 13, 0.6);
+}
+@keyframes ez-deal {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotate(0deg) scale(0.96);
+  }
+}
+
+@media (max-width: 900px) {
+  .ez-hero {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding-top: 0.25rem;
+  }
+  .ez-deck {
+    order: -1;
+    height: min(70vw, 24rem);
+  }
+  .ez-hero__wordmark {
+    width: 88%;
+  }
+  .ez-hero__text {
+    margin-top: 1rem;
+  }
+  .ez-hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+  .ez-hero__actions .ez-link {
+    align-self: center;
+  }
+  .ez-beams {
+    inset: 0;
+  }
+  .ez-deck__card {
+    width: 40%;
+    left: calc(50% - 20% + (var(--i) - 1) * 26%);
+  }
+  .ez-hero__actions .ez-btn {
+    flex: 1;
+  }
+}
+
+/* ---------------- questions ---------------- */
+
+
+.ez-flow {
+  min-height: calc(100svh - var(--header-height, 4rem));
+  padding: 0 1.25rem 2.5rem;
+}
+.ez-flow[hidden] {
+  display: none;
+}
+.ez-flow__bar {
+  position: sticky;
+  top: var(--header-height, 4rem);
+  z-index: 5;
+  display: flex;
+  max-width: 72rem;
+  margin: 0 auto;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 0;
+  background: var(--color-bg);
+}
+.ez-progress {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+.ez-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p, 0%);
+  background: var(--color-accent-fill);
+  transition: width 0.4s var(--ez-ease);
+}
+.ez-flow__grid {
+  display: grid;
+  max-width: 72rem;
+  margin: 0 auto;
+  gap: 4rem;
+}
+@media (min-width: 1100px) {
+  .ez-flow__grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+.ez-step {
+  display: flex;
+  min-height: calc(100svh - var(--header-height, 4rem) - 7rem);
+  max-width: 40rem;
+  flex-direction: column;
+  padding-top: clamp(1.5rem, 6vh, 4.5rem);
+}
+.ez-step--wide {
+  max-width: 48rem;
+}
+.ez-step[hidden] {
+  display: none;
+}
+.ez-step.is-entering {
+  animation: ez-enter 0.24s var(--ez-ease) both;
+}
+.ez-step.is-leaving {
+  animation: ez-leave 0.14s ease-in both;
+}
+@keyframes ez-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes ez-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.ez-q {
+  margin: 0;
+  outline: none;
+  color: var(--color-fg);
+  font: 600 clamp(2rem, 1.5rem + 2.4vw, 3.4rem) / 1.04 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.ez-help {
+  max-width: 34rem;
+  margin: 0.85rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.ez-fields {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.ez-fields[hidden] {
+  display: none;
+}
+@media (min-width: 640px) {
+  .ez-fields--2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ez-fields--phone {
+    grid-template-columns: 15rem 1fr;
+  }
+}
+.ez-step .ez-check {
+  margin-top: 1.25rem;
+}
+.ez-error {
+  min-height: 1.5rem;
+  margin: 1rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.ez-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+}
+/* Phones: the question sits up top, the answer and button sit low, within thumb reach. */
+@media (max-width: 767px) {
+  .ez-actions {
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+  .ez-actions .ez-btn {
+    flex: 1;
+  }
+  .ez-fields,
+  .ez-options {
+    margin-top: auto;
+    padding-top: 1.75rem;
+  }
+}
+
+.ez-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+  border-radius: var(--ez-r);
+  padding: 0.9rem 1rem;
+  background: var(--color-accent-soft);
+}
+.ez-suggest[hidden] {
+  display: none;
+}
+.ez-suggest p {
+  width: 100%;
+  margin: 0;
+}
+
+/* Choice tiles */
+.ez-options {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 2rem;
+}
+.ez-options--years {
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+.ez-options--crew {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+.ez-options--found {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+.ez-option {
+  position: relative;
+  display: grid;
+  min-height: 3.5rem;
+  align-content: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  padding: 0.85rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: 600 1rem/1.25 var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.ez-option:hover {
+  border-color: var(--color-fg);
+}
+.ez-option:active {
+  transform: scale(0.98);
+}
+.ez-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ez-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.ez-option:has(input:checked) {
+  border-color: var(--color-fg);
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+.ez-option--wide {
+  grid-column: 1 / -1;
+}
+.ez-options--years .ez-option {
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.ez-option--crew {
+  min-height: 5.25rem;
+}
+.ez-option__crew {
+  color: var(--color-muted);
+  font: italic 800 1.05rem/1 'Barlow Condensed', var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.ez-option:has(input:checked) .ez-option__crew {
+  color: #9ec5ff;
+}
+
+/* Check your details */
+.ez-review {
+  display: grid;
+  gap: 0.35rem;
+  margin: 2rem 0 1.5rem;
+}
+.ez-review-row {
+  display: grid;
+  grid-template-columns: 9rem 1fr auto;
+  align-items: baseline;
+  gap: 1rem;
+  border-radius: var(--ez-r);
+  padding: 0.7rem 0.9rem;
+  background: var(--color-surface);
+}
+.ez-review-row dt {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.ez-review-row dd {
+  margin: 0;
+  color: var(--color-fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ez-review-row .ez-link {
+  padding: 0;
+  font-size: 0.875rem;
+}
+@media (max-width: 540px) {
+  .ez-review-row {
+    grid-template-columns: 1fr auto;
+  }
+  .ez-review-row dt {
+    grid-column: 1 / -1;
+  }
+}
+.ez-step[data-step='review'] .ez-check + .ez-check {
+  margin-top: 0.85rem;
+}
+.ez-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* The live pass */
+.ez-pass {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .ez-pass {
+    position: sticky;
+    top: calc(var(--header-height, 4rem) + 3rem);
+    display: grid;
+    justify-items: center;
+    padding-top: 1rem;
+    transform: rotate(-3deg);
+    transform-origin: 50% 0;
+  }
+}
+.ez-pass__strap {
+  width: 3.4rem;
+  height: 7rem;
+  margin-top: -6rem;
+  background: var(--color-accent-fill);
+}
+.ez-pass__card {
+  position: relative;
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 2.4rem 1.4rem 1.5rem;
+  background: #fafaf8;
+  box-shadow: 0 30px 60px -28px rgba(11, 11, 13, 0.45), 0 2px 6px rgba(11, 11, 13, 0.06);
+  color: #0b0b0d;
+}
+.ez-pass__slot {
+  position: absolute;
+  top: 0.9rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 0.7rem;
+  border-radius: 0.35rem;
+  background: #2b2d33;
+  transform: translateX(-50%);
+}
+.ez-pass__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 900 0.75rem/1 var(--font-body);
+  letter-spacing: 0.12em;
+}
+.ez-pass__top img {
+  filter: brightness(0);
+  width: 5.5rem;
+  height: auto;
+}
+.ez-pass__photo {
+  aspect-ratio: 664 / 520;
+  margin-top: 1rem;
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.22) 0 14%, transparent 15%),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.18) 0 34%, transparent 35%),
+    linear-gradient(160deg, #2563eb, #0b1640);
+}
+.ez-pass__name {
+  margin: 1.1rem 0 0;
+  overflow: hidden;
+  font: 900 2rem/1 var(--font-body);
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ez-pass__since {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
+  font: italic 800 1.05rem/1 'Barlow Condensed', var(--font-body);
+}
+.ez-pass__since img {
+  width: 5.6rem;
+  height: auto;
+  filter: brightness(0);
+}
+.ez-pass__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+.ez-pass__fields span {
+  display: block;
+  color: #5c5c63;
+  font: 600 0.625rem/1 var(--font-body);
+  letter-spacing: 0.1em;
+}
+.ez-pass__fields strong {
+  display: block;
+  margin-top: 0.35rem;
+  font: 800 0.9rem/1.2 var(--font-body);
+}
+.ez-pass .is-empty {
+  color: #b8b6b0;
+}
+.ez-pass [data-pass] {
+  transition: color 0.3s ease;
+}
+
+/* ---------------- done ---------------- */
+
+.ez-done {
+  position: relative;
+  overflow: hidden;
+  padding: 0 1.25rem 5rem;
+}
+.ez-done[hidden] {
+  display: none;
+}
+.ez-done__head {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 8vh, 5rem) 0 2.5rem;
+}
+.ez-done__title {
+  margin: 0;
+  outline: none;
+  font: 600 clamp(2.6rem, 1.6rem + 5vw, 6rem) / 0.98 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.ez-done__no {
+  margin: 0.9rem 0 0;
+  color: var(--color-accent-fill);
+  font: italic 800 clamp(1.4rem, 1.1rem + 1.2vw, 2.2rem) / 1 'Barlow Condensed', var(--font-body);
+  text-transform: uppercase;
+}
+.ez-done__text {
+  max-width: 34rem;
+  margin: 1rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+}
+/* Peak-end: one springy pop and a single burst of confetti. Nothing loops. */
+.ez-done.is-celebrating .ez-done__title {
+  animation: ez-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.ez-done.is-celebrating .ez-done__no {
+  animation: ez-pop 0.7s 0.12s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes ez-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+.ez-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ez-confetti i {
+  position: absolute;
+  top: -2rem;
+  left: calc(4% + var(--i) * 5.4%);
+  width: 0.55rem;
+  height: 1.1rem;
+  border-radius: 1px;
+  background: var(--color-accent-fill);
+  opacity: 0;
+}
+.ez-confetti i:nth-child(3n) {
+  background: #0b0b0d;
+}
+.ez-confetti i:nth-child(4n) {
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #9ec5ff;
+}
+.ez-done.is-celebrating .ez-confetti i {
+  animation: ez-fall 1.6s calc(var(--i) * 35ms) cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}
+@keyframes ez-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--i) - 9) * 6px), 70vh) rotate(calc(var(--i) * 40deg + 180deg));
+  }
+}
+
+/* ---------------- card step ---------------- */
+
+.ezc {
+  display: grid;
+  max-width: 72rem;
+  margin: 0 auto;
+  grid-template-areas: 'photo stage' 'share stage';
+  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 1.5rem 3rem;
+  align-items: start;
+}
+.ezc-photo {
+  grid-area: photo;
+  display: grid;
+  gap: 0.9rem;
+}
+.ezc-share {
+  grid-area: share;
+  display: grid;
+  gap: 0.75rem;
+}
+.ezc-stage {
+  grid-area: stage;
+  min-width: 0;
+}
+.ezc-upload {
+  position: relative;
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid var(--color-fg);
+  border-radius: var(--ez-r);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font: 700 1rem/1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.ezc-upload:hover {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+}
+.ezc-upload:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.ezc-upload.has-photo {
+  border: 1px dashed #c9c6bf;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-weight: 600;
+}
+.ezc-upload.has-photo:hover {
+  border-color: var(--color-fg);
+  background: var(--color-surface);
+}
+.ezc-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.ezc-upload svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.ezc-status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.ezc-kind {
+  width: 100%;
+}
+.ezc-share__main {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+}
+.ezc-share__main .ez-btn {
+  padding: 0 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.ezc-socials {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+.ezc-social {
+  display: grid;
+  min-height: 3rem;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  cursor: pointer;
+  transition: border-color 0.18s ease, opacity 0.18s ease;
+}
+.ezc-social:hover:not(:disabled) {
+  border-color: var(--color-fg);
+}
+.ezc-social:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.ezc-social svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.ezc-stage__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+.ezc-stage__head h2 {
+  margin: 0;
+  font: 600 1.5rem/1.1 var(--font-display);
+}
+.ezc-style-switch {
+  display: none;
+}
+.ezc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+.ezc-card {
+  display: grid;
+  gap: 0.7rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ezc-card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio, 9 / 16);
+  border-radius: 0.6rem;
+  background: #1a1c24;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  box-shadow: 0 1px 2px rgba(11, 11, 13, 0.06), 0 18px 40px -18px rgba(11, 11, 13, 0.35);
+  transition: outline-color 0.2s ease, opacity 0.25s ease, transform 0.25s ease;
+}
+.ezc-card[aria-pressed='true'] canvas {
+  outline-color: var(--color-fg);
+}
+.ezc-card > span {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.ezc-card > span strong {
+  display: block;
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+}
+.ezc-adjust {
+  display: none;
+}
+@media (pointer: fine) {
+  .ezc-card canvas {
+    cursor: grab;
+    touch-action: none;
+  }
+  .ezc-card canvas:active {
+    cursor: grabbing;
+  }
+}
+
+@media (max-width: 1100px) {
+  .ezc {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 1.5rem 2rem;
+  }
+}
+/* Phones: the cards become a swipeable row, the controls follow. */
+@media (max-width: 860px) {
+  .ezc {
+    grid-template-areas: 'stage' 'photo' 'share';
+    grid-template-columns: 1fr;
+  }
+  .ez-done {
+    padding-inline: 0;
+  }
+  .ez-done__head,
+  .ezc-photo,
+  .ezc-share,
+  .ezc-stage__head {
+    padding-inline: 1.25rem;
+  }
+  .ezc-stage__head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .ezc-stage__head h2 {
+    display: none;
+  }
+  .ezc-style-switch {
+    display: inline-grid;
+  }
+  .ez-seg {
+    width: 100%;
+  }
+  .ezc-cards {
+    --cw: min(64vw, 22rem);
+    display: flex;
+    gap: 0.9rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 0.4rem calc((100vw - var(--cw)) / 2) 0.6rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .ezc-cards[data-format='post'] {
+    --cw: min(80vw, 26rem);
+  }
+  .ezc-cards::-webkit-scrollbar {
+    display: none;
+  }
+  .ezc-card {
+    flex: 0 0 var(--cw);
+    scroll-snap-align: center;
+  }
+  .ezc-card > span {
+    display: none;
+  }
+  .ezc-card canvas,
+  .ezc-card[aria-pressed='true'] canvas {
+    outline: 0;
+  }
+  .ezc-card:not([aria-pressed='true']) canvas {
+    opacity: 0.5;
+  }
+  .ezc-cards.is-adjusting {
+    overflow-x: hidden;
+  }
+  .ezc-cards.is-adjusting .ezc-card[aria-pressed='true'] canvas {
+    outline: 2px dashed rgba(255, 255, 255, 0.9);
+    outline-offset: -10px;
+    touch-action: none;
+  }
+  .ezc-adjust {
+    display: grid;
+    padding: 0.75rem 1.25rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ez-deck__card {
+    animation: none;
+    transition: none;
+  }
+  .ez-step.is-entering,
+  .ez-step.is-leaving,
+  .ez-done.is-celebrating .ez-done__title,
+  .ez-done.is-celebrating .ez-done__no,
+  .ez-done.is-celebrating .ez-confetti i {
+    animation: none;
+  }
+  .ez-btn,
+  .ez-option,
+  .ez-seg button,
+  .ezc-card canvas,
+  .ez-progress span {
+    transition: none;
+  }
+}
+
+/* ---------------- multi-pick tiles and consents ---------------- */
+
+.ez-options--channels {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+.ez-option--multi,
+.ez-consent {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.ez-option__tick {
+  display: grid;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--color-fg) 35%, transparent);
+  border-radius: var(--ez-r);
+  background: var(--color-surface);
+  color: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ez-option__tick svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+/* Multi-pick tiles stay light when chosen; the tick carries the state, so several can sit side by side. */
+.ez-option--multi:has(input:checked) {
+  border-color: var(--color-fg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  box-shadow: inset 0 0 0 1px var(--color-fg);
+}
+.ez-option--multi:has(input:checked) .ez-option__tick,
+.ez-consent:has(input:checked) .ez-option__tick {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: #fff;
+}
+
+.ez-consents {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.ez-consent {
+  position: relative;
+  align-items: flex-start;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  padding: 1rem 1.1rem;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: 500 0.9375rem/1.45 var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.ez-consent:hover,
+.ez-consent:has(input:checked) {
+  border-color: var(--color-fg);
+}
+.ez-consent input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ez-consent:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.ez-consent a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ---------------- the submit button: "Make me an ENERGIZER" ---------------- */
+
+.ez-submit-wrap {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+@media (max-width: 767px) {
+  .ez-submit-wrap {
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+}
+.ez-submit {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 4.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ez-r);
+  padding: 0 1.5rem;
+  background: var(--color-fg);
+  color: #fff;
+  font: italic 400 clamp(1.6rem, 1.3rem + 1vw, 2rem) / 1 'Instrument Serif', var(--font-display);
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.12s ease;
+}
+.ez-submit__wm {
+  width: auto;
+  height: clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem);
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+.ez-submit:hover:not(:disabled) {
+  background: var(--color-accent-fill);
+}
+.ez-submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.ez-submit:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+/* Locked: quiet, so the tick box is the obvious next step. */
+.ez-submit:disabled {
+  background: color-mix(in srgb, var(--color-fg) 8%, var(--color-bg));
+  color: color-mix(in srgb, var(--color-fg) 38%, transparent);
+  cursor: not-allowed;
+}
+.ez-submit:disabled .ez-submit__wm {
+  filter: brightness(0);
+  opacity: 0.32;
+}
+.ez-submit.is-busy {
+  font: 700 1.0625rem/1 var(--font-body);
+}
+.ez-submit.is-busy:disabled {
+  background: var(--color-fg);
+  color: #fff;
+  cursor: progress;
+}
+/* Unlocking: one sweep of light across the button, then it rests. */
+.ez-submit::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
+.ez-submit.is-unlocked::after {
+  animation: ez-sheen 0.9s cubic-bezier(0.4, 0, 0.2, 1) 1;
+}
+@keyframes ez-sheen {
+  0% {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+}
+.ez-submit-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.ez-submit-hint[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ez-submit,
+  .ez-submit__wm,
+  .ez-option__tick,
+  .ez-consent {
+    transition: none;
+  }
+  .ez-submit.is-unlocked::after {
+    animation: none;
+  }
+}
+
+/* ---------------- socials: tap an icon, the username field opens beside it ---------------- */
+
+.ez-socials {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 2rem;
+}
+@media (max-width: 767px) {
+  .ez-socials {
+    margin-top: auto;
+    padding-top: 1.75rem;
+  }
+}
+.ez-social {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+.ez-social__toggle {
+  display: grid;
+  flex: none;
+  width: 3.5rem;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--ez-r);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ez-social__toggle:hover {
+  border-color: var(--color-fg);
+}
+.ez-social__toggle[aria-pressed='true'] {
+  border-color: var(--color-fg);
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+.ez-social__toggle svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.ez-social__field {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  border: 1px solid var(--color-fg);
+  border-radius: var(--ez-r);
+  padding: 0 0.9rem;
+  background: var(--color-surface);
+  animation: ez-open 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transform-origin: 0 50%;
+}
+.ez-social__field[hidden] {
+  display: none;
+}
+.ez-social__field:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+@keyframes ez-open {
+  from {
+    opacity: 0;
+    transform: scaleX(0.95);
+  }
+}
+.ez-social__prefix {
+  flex: none;
+  color: var(--color-muted);
+  font: 500 1rem/1 var(--font-body);
+  white-space: nowrap;
+}
+.ez-social__field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0 0 0 0.15rem;
+  background: transparent;
+  color: var(--color-fg);
+  font: 600 1.0625rem/1 var(--font-body);
+  outline: none;
+}
+@media (max-width: 420px) {
+  .ez-social__prefix {
+    font-size: 0.875rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ez-social__field {
+    animation: none;
+  }
+}

@@ -31,3 +31,6 @@ apps/web/**/*.webp
 
 # Local redesign plan
 NIMBLE-REDESIGN-PROMPTS.md
+
+# MediaPipe engine, copied from node_modules by apps/web/scripts/copy-mediapipe.mjs
+apps/web/public/vendor/mediapipe/wasm/

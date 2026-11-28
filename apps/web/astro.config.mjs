@@ -11,6 +11,7 @@ const TOP_LEVEL_PAGES = new Set([
   'blog',
   'contact',
   'energize-kids',
+  'energizers',
   'events',
   'next',
   'privacy',

@@ -14,6 +14,7 @@ export const primaryNav: NavLink[] = [
   { label: 'Releases', href: '/releases' },
   { label: 'Events', href: '/events' },
   { label: 'About', href: '/about' },
+  { label: 'Energizers', href: '/energizers' },
   { label: 'Blog', href: '/blog' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -61,6 +62,7 @@ export const headerNav: NavLink[] = [
   { label: 'Releases', href: '/releases' },
   { label: 'Events', href: '/events' },
   { label: 'About', href: '/about' },
+  { label: 'Energizers', href: '/energizers' },
   { label: 'Contact', href: '/contact' },
 ];
 

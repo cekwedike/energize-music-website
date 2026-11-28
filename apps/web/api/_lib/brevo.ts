@@ -125,7 +125,7 @@ const hits = new Map<string, number[]>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 8;
 
-function rateLimit(request: Request, bucket: string): void {
+export function rateLimit(request: Request, bucket: string): void {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const key = `${bucket}:${ip}`;
   const now = Date.now();
@@ -137,19 +137,27 @@ function rateLimit(request: Request, bucket: string): void {
   }
 }
 
+/** What a form handler returns: the success message, or the message plus extra fields for the page. */
+export type FormSuccess = string | ({ message: string } & Record<string, unknown>);
+
+/** Throws a 403 FormError when the request comes from an origin that may not call the API. */
+export function assertAllowedOrigin(request: Request): void {
+  if (!isAllowedOrigin(request, request.headers.get('origin'))) {
+    throw new FormError('Requests from this site are not allowed.', 403);
+  }
+}
+
 /**
  * Runs a form handler with origin checks, rate limiting, JSON parsing, and uniform errors.
- * The handler returns the success message shown to the visitor.
+ * The handler returns the success message shown to the visitor, optionally with extra fields.
  */
 export async function handleForm(
   request: Request,
   bucket: string,
-  handler: (payload: Record<string, unknown>) => Promise<string>,
+  handler: (payload: Record<string, unknown>) => Promise<FormSuccess>,
 ): Promise<Response> {
   try {
-    if (!isAllowedOrigin(request, request.headers.get('origin'))) {
-      throw new FormError('Requests from this site are not allowed.', 403);
-    }
+    assertAllowedOrigin(request);
     rateLimit(request, bucket);
 
     let payload: unknown;
@@ -162,8 +170,8 @@ export async function handleForm(
       throw new FormError('We could not read that submission. Please try again.');
     }
 
-    const message = await handler(payload as Record<string, unknown>);
-    return json(request, 200, { ok: true, message });
+    const result = await handler(payload as Record<string, unknown>);
+    return json(request, 200, { ok: true, ...(typeof result === 'string' ? { message: result } : result) });
   } catch (error) {
     if (error instanceof FormError) {
       return json(request, error.status, { ok: false, error: error.message });

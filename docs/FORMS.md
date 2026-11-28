@@ -1,13 +1,58 @@
 # Forms (Brevo)
 
-Two forms, one Brevo account, **one API key**.
+Three forms, one Brevo account, **one API key**.
 
 | Form | Where | Endpoint | What Brevo does |
 |---|---|---|---|
 | Be the first to know | Home page, bottom | `POST /api/subscribe` | Adds the email to your list (Contacts API) |
 | Contact | `/contact` | `POST /api/contact` | Emails the message to the team (Transactional Email API), Reply-To is the sender. Optionally saves the sender as a contact. |
+| Energizers | `/energizers` | `GET` and `POST /api/energizers` | Creates or updates the person's contact with their community details, then they make their Energizer card. See [Energizers](#energizers) below. |
 
 The endpoints are Vercel functions in `apps/web/api/`. The API key lives only in Vercel's environment variables and never reaches the browser.
+
+## Energizers
+
+The community sign-up and update form. Each answer is saved on the person's Brevo contact; nothing goes through a spreadsheet.
+
+**How duplicates are avoided**
+
+1. Existing members get a personal link, `https://www.energize-music.com/energizers?t={{ contact.UPDATE_CODE }}`. The code finds their exact contact, even if they change their email or phone. Their email and phone show partly hidden on the page.
+2. Without a link, an email that is already in Brevo changes nothing, because anyone could type someone else's email. The owner of that inbox is emailed their personal link ("Confirm your Energizer details") and makes the changes from there. No duplicate is created; Brevo never holds two contacts with the same email.
+3. A phone, WhatsApp number or email that already belongs to a *different* contact is never merged automatically (anyone could type someone else's number). It is left off, and the contact gets `POSSIBLE_DUPLICATE` with the other contact's id. Filter on that attribute now and then and merge in Brevo.
+4. If Brevo rejects a submission, the full details are emailed to `CONTACT_TO_EMAIL` so nothing is lost.
+
+**Set up (one time)**
+
+1. Create the contact attributes and the "Energizers" list (preview first, then apply):
+   ```bash
+   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-setup.mjs
+   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-setup.mjs --apply
+   ```
+   It prints the list id. Set `BREVO_ENERGIZERS_LIST_ID` to it in Vercel.
+2. Give existing contacts their update codes (preview first, then apply):
+   ```bash
+   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs
+   BREVO_API_KEY=xkeysib-... node scripts/brevo-energizers-codes.mjs --apply
+   ```
+   Contacts whose `ext_id` is already used for something else are skipped and listed, never overwritten.
+3. Send the "Update your details" campaign with the button linking to `https://www.energize-music.com/energizers?t={{ contact.UPDATE_CODE }}`.
+4. Optional: set `WELFARE_TO_EMAIL` to the care team's inboxes, comma separated (for example `care@energize-music.com, ada@example.com`). Welfare notes are emailed there privately and are never stored on the contact (without it they go to `CONTACT_TO_EMAIL`). Brevo keeps a copy of sent emails in its transactional logs for a limited time.
+
+**Attributes written:** `FIRSTNAME`, `LASTNAME`, `SMS`, `WHATSAPP`, `CITY`, `COUNTRY`, `COUNTRY_CODE`, `BIRTHDAY_DAY`, `BIRTHDAY_MONTH`, `ENERGIZER_SINCE`, `CREW`, `CREW_KEY`, `PREFERRED_CHANNEL` (one or more of whatsapp, email, sms, call, comma separated), `FOUND_VIA`, `REFERRED_BY`, `UPDATE_CODE`, `POSSIBLE_DUPLICATE`, `MARKETING_OPT_IN`, `CONSENT_AT`, `ENERGIZER_UPDATED_AT`. People who tick "Send me news" are also added to `BREVO_NEWSLETTER_LIST_ID`.
+
+**Referrals:** every card carries `energize-music.com/join/<member no>`, which redirects to `/energizers?ref=<member no>` (vercel.json). New sign-ups store it as `REFERRED_BY`.
+
+**The card** is drawn in the browser; photos never leave the device. Face finding and the cut-out use MediaPipe, self-hosted: the engine is copied from `node_modules` to `public/vendor/mediapipe/wasm` by `apps/web/scripts/copy-mediapipe.mjs` before dev and build (it is gitignored), and the two small models are committed in `public/vendor/mediapipe/models`.
+
+**Community managers**
+
+Every time someone new to our records joins, `COMMUNITY_TO_EMAIL` (comma separated; falls back to `WELFARE_TO_EMAIL`) gets a "New Energizer" email with their details, one-tap WhatsApp, call and email buttons, their socials, any private note (when the welfare and community inboxes are the same), and a **Mark as added to the community** button.
+
+- New contacts start with `COMMUNITY_STATUS` = `new`. The button sets it to `added` (and `COMMUNITY_ADDED_AT`). To see who still needs a welcome: Brevo, Contacts, filter `COMMUNITY_STATUS` is `new`.
+- People who pick "I'm already an Energizer" but were not in Brevo get a different headline ("is on our records now"), so managers can check they're in the group rather than welcome them as new.
+- The button link is signed with `ENERGIZERS_ADMIN_SECRET` (any long random string, 32+ characters) and expires after 60 days. It opens a confirm page first, because email security scanners open links on their own. Without the secret, the email tells managers to set the status in Brevo instead.
+
+**Socials (optional):** people tap an icon and type a username; the full link is stored on `SOCIAL_INSTAGRAM`, `SOCIAL_TIKTOK`, `SOCIAL_X`, `SOCIAL_YOUTUBE` and `SOCIAL_FACEBOOK`.
 
 ## 1. Set up Brevo (one time)
 

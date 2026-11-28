@@ -29,6 +29,11 @@
       "source": "/energize-fest",
       "destination": "/events",
       "statusCode": 301
+    },
+    {
+      "source": "/join/:no(\\d{1,9})",
+      "destination": "/energizers?ref=:no",
+      "statusCode": 302
     }
   ],
   "headers": [
