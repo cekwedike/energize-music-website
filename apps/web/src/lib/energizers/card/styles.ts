@@ -101,7 +101,8 @@ function drawStage(ctx: Ctx, W: number, H: number, d: CardData, clipT: number, f
   spacing(ctx, 0);
   // Only the head may overlap the top half of the name; the body never covers it, so the name always reads.
   const head = headBox(W, H, f, cam);
-  if (hasPerson && head) {
+  // Close-ups (a head wider than 40% of the card) would hide the name, so they never overlap it.
+  if (hasPerson && head && head.w < W * 0.4) {
     const bottomEdge = Math.min(nameY - size * 0.36, head.y + head.h);
     if (bottomEdge > nameY - size * 0.73) personOnTopClip(ctx, S, W, H, f, cam, head.x, head.w, bottomEdge);
   }
@@ -146,6 +147,23 @@ function drawStage(ctx: Ctx, W: number, H: number, d: CardData, clipT: number, f
     ctx.fillStyle = 'rgba(255,255,255,.7)';
     ctx.fillText(cta(), m, bottom);
   });
+}
+
+/** Like personOnTopClip, but the clip starts at y0 instead of the top of the card. */
+function personOnTopClipFrom(ctx: Ctx, S: HTMLCanvasElement, W: number, H: number, f: typeof state.frames.stage, cam: ReturnType<typeof still>, x: number, w: number, y0: number, y1: number) {
+  const m = mask(W, H, f);
+  if (!m) return;
+  const p = scratch('top', W, H), px = ctx2d(p);
+  draw(px, S, 0, 0);
+  px.globalCompositeOperation = 'destination-in';
+  camDraw(px, m, cam);
+  px.globalCompositeOperation = 'source-over';
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y0, w, y1 - y0);
+  ctx.clip();
+  draw(ctx, p, 0, 0);
+  ctx.restore();
 }
 
 function personOnTopClip(ctx: Ctx, S: HTMLCanvasElement, W: number, H: number, f: typeof state.frames.stage, cam: ReturnType<typeof still>, x: number, w: number, h: number) {
@@ -455,7 +473,12 @@ function drawCover(ctx: Ctx, W: number, H: number, d: CardData, clipT: number, f
     ctx.restore();
   }
   const head = headBox(W, H, f, cam);
-  if (head) personOnTopClip(ctx, S, W, H, f, cam, head.x, head.w, Math.min(top + wm.height + 20 * u, head.y + head.h));
+  // The head may cover only the lower part of the masthead, and never in a close-up, so ENERGIZER always reads.
+  if (head && head.w < W * 0.4) {
+    const from = top + wm.height * 0.42;
+    const to = Math.min(top + wm.height + 20 * u, head.y + head.h);
+    if (to > from) personOnTopClipFrom(ctx, S, W, H, f, cam, head.x, head.w, from, to);
+  }
 
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';

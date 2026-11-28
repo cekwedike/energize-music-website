@@ -20,6 +20,8 @@ export interface CardData {
   crew: string;
   /** Brevo contact id. Absent when the submission was saved by the backup email. */
   memberNo?: number;
+  /** A printed number that is not a contact id, for special cards (founders: "001"). Uses the general link. */
+  memberLabel?: string;
 }
 
 export const STYLES: Style[] = ['stage', 'pass', 'cover'];
@@ -79,9 +81,9 @@ export const state = {
   data: { first: 'Energizer', since: new Date().getFullYear(), city: '', country: '', crew: '' } as CardData,
 };
 
-export const memberNo = () => (state.data.memberNo ? String(state.data.memberNo).padStart(4, '0') : '');
+export const memberNo = () => state.data.memberLabel ?? (state.data.memberNo ? String(state.data.memberNo).padStart(4, '0') : '');
 /** Personal short link. /join/:no redirects to /energizers?ref=:no (vercel.json) so referrals are counted. */
-export const joinLink = () => (state.data.memberNo ? `energize-music.com/join/${memberNo()}` : 'energize-music.com/energizers');
+export const joinLink = () => (state.data.memberNo && !state.data.memberLabel ? `energize-music.com/join/${memberNo()}` : 'energize-music.com/energizers');
 export const cta = () => `Become an Energizer: ${joinLink()}`;
 export const place = (d: CardData) => [d.city, d.country].filter(Boolean).join(', ');
 
